@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software or build on its findings, please cite this repository."
+title: "selfmod-drift: small Hamiltonian world models, prediction-conservation separation, and bounded self-modification"
+type: software
+authors:
+  - name: "jincheng3870682453-hash"
+version: 0.1.0
+date-released: 2026-12-20
+license: MIT
+url: "https://github.com/jincheng3870682453-hash/selfmod-drift"
+repository-code: "https://github.com/jincheng3870682453-hash/selfmod-drift"
+abstract: >-
+  Research code and evidence bundle for a small CausalPhysicsTransformer that
+  learns a latent Hamiltonian with symplectic integration. Across three random
+  seeds, predictive validation loss decreases while open-loop energy drift and
+  long-horizon rollout error increase. The repository also includes a bounded
+  recursive self-modification loop and its single-seed pilot evaluation.
+keywords:
+  - hamiltonian dynamics
+  - world models
+  - symplectic integration
+  - self-modification
+  - physics learning
+  - reproducibility

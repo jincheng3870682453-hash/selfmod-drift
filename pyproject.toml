@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "selfmod-drift"
+version = "0.1.0"
+description = "Small Hamiltonian world models for studying prediction-conservation separation and bounded self-modification."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "jincheng3870682453-hash" }]
+keywords = [
+    "hamiltonian-dynamics",
+    "world-models",
+    "symplectic-integration",
+    "self-modification",
+    "physics-learning",
+    "research",
+]
+dependencies = [
+    "numpy>=1.24",
+    "torch>=2.0",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.urls]
+Homepage = "https://github.com/jincheng3870682453-hash/selfmod-drift"
+Repository = "https://github.com/jincheng3870682453-hash/selfmod-drift"
+Issues = "https://github.com/jincheng3870682453-hash/selfmod-drift/issues"
+Changelog = "https://github.com/jincheng3870682453-hash/selfmod-drift/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+# Expose src/ as the importable package `selfmod_drift` without moving files.
+# Repository scripts keep importing from src/ through sys.path, unchanged.
+package-dir = { "selfmod_drift" = "src" }
+packages = [
+    "selfmod_drift",
+    "selfmod_drift.models",
+    "selfmod_drift.data",
+    "selfmod_drift.training",
+    "selfmod_drift.analysis",
+    "selfmod_drift.meta",
+]

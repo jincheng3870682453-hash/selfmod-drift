@@ -1,43 +1,161 @@
+<p align="center">
+  <img src="assets/icon.svg" width="104" height="104" alt="selfmod-drift icon">
+</p>
+
 # selfmod-drift
 
-> 小物理模型越练越会预测，却越来越不守自己学到的能量守恒；附带一个有边界的"自我修改"训练循环。
-> 英文速查见 `README_EN.md`，全部结论与证据见 `phenomena_log.md` 与 `artifacts/`。
+[![CI](https://github.com/jincheng3870682453-hash/selfmod-drift/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jincheng3870682453-hash/selfmod-drift/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jincheng3870682453-hash/selfmod-drift?sort=semver)](https://github.com/jincheng3870682453-hash/selfmod-drift/releases)
+[![License](https://img.shields.io/github/license/jincheng3870682453-hash/selfmod-drift)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+![status](assets/badges/status.svg)
+![replication](assets/badges/replication.svg)
 
-## 一句话结论
-**没有发现新物理定律。** 找到的是一个可复现的负/机制结果：预测精度与动力学守恒在固定积分步长下背离，以及一个有安全门约束的自我修改机制（单 seed，不显著）。
+[English](README_EN.md)
 
-## 研究目标
-训练一个小模型，让它能够**真实地学会/发现物理规律**，而不是像 Transformer 那样仅仅预测下一个 token。探索在训练过程中出现的**全新特性/现象**。
+本仓库包含小型哈密顿世界模型的训练代码、诊断脚本与实验证据。研究关注两个问题：观测预测精度与动力学守恒是否同步改善；在安全边界约束下，训练过程递归修改自身配置会产生什么行为。
 
-## 当前进展摘要 (2026-12-20)
-详见 `phenomena_log.md` 与 `experiments_findings.md`。
+当前版本为 0.1.0，属于研究预览。已完成的工作为机制研究与负结果报告，不主张发现新的物理规律。
 
-### 已确认的实测现象（3 seed 复现）
-- **PHY-001 预测–守恒分离**：随训练，预测误差单调下降，但模型自学的哈密顿量在开环积分中的相对能量漂移单调上升（Spearman 0.99+，p<1e-26）。机制是学到的潜在流越来越"快/陡"（Hessian ↑55%，每步位移 ↑52%），固定步长 leapfrog 截断误差随之放大。
-- **PHY-002 长时程交叉**：晚期模型在 h≤30 短时程更准（好 2.9–19x），但在 h≥120 长时程反而更差（差 1.27–1.39x）；缩小 dt 后交叉仍在，说明是表示层面的问题而不仅是积分器太粗。
+## 主要结果
 
-### 机制结果（不构成新物理现象）
-- **RSM 递归自修改**（`src/meta/rsm.py`，带安全边界/验证回滚/UCB1 bandit）：在 RTX 4060 GPU 上完成 8000 步对照，自动学会降 lr + 扩容 + 调权重，最终 val 0.0383 vs 基线 0.0568 vs 固定 lr 对照 0.0529。**单 seed，统计不显著**（p=0.32 / 0.057），不能声称显著优于基线。
-  **且机制本身可疑**：安全门只按短窗口 val 判决，不看守恒/长时程；它接受过"调低动力学损失权重"（reward +0.447），并用同一验证集选动作——这正是 PHY-001/002 里模型走捷径的目标函数。详见 `phenomena_log.md` PHY-003 的批评段。
+### 预测误差下降，能量漂移上升
 
-### 负结果
-- **NEG-001 无顿悟相变**：6000 步验证损失平滑下降，无 grokking。
-- **早期 quick 报告**的 PHY-001/003/004 PASS 是结构硬编码/判据伪影，已作废。
+在弹跳球数据集上训练 58,261 参数的 CausalPhysicsTransformer 6000 步。模型由编码器、潜在相空间 `(q, p)`、可学习的辛 MLP 哈密顿量、leapfrog 积分器与解码器组成。三个随机种子均呈现相反方向的趋势：验证预测损失持续下降，模型自学的哈密顿量在 30 步开环积分后的相对能量漂移持续上升。
 
-## 运行方式（RTX 4060）
-CUDA 版 PyTorch 位于 `C:\torchcu\site`（wheel 备份 `C:\torchcu\Torch_wheel.whl`），运行时：
-```powershell
-$env:PYTHONPATH='C:\torchcu\site'
-python run_rsm.py --tag <name> --device cuda --steps 8000 --meta_interval 150 --eval_every 300 --hidden_dim 256 --latent_dim 32 --batch_size 128 --weight_decay 0.01
+| 随机种子 | 验证损失（首 → 末） | 30 步能量漂移（首 → 末） | Spearman(step, drift) |
+|---|---|---|---|
+| 0 | 2.4496 → 0.0342 | 2.0e-7 → 8.51e-3 | 0.994 |
+| 1 | 2.0353 → 0.0222 | 9.2e-6 → 2.33e-3 | 0.992 |
+| 2 | 2.2168 → 0.0410 | 4.9e-7 → 8.41e-4 | 0.994 |
+
+机制诊断（`diagnose_drift.py`、`exp_dt_same_time.py`、`exp_separation.py`）给出的解释是：训练使潜在动力学变得更陡，Hessian 最大特征值增加 55%，潜在空间每步位移增加 52%，固定步长 leapfrog 的截断误差随之放大。将积分步长缩小到四分之一后，绝对漂移下降约 7 倍；在相同物理时长下，晚期模型的漂移仍是早期模型的约 4 倍。这说明学到的流本身更敏感，积分器精度只能解释其中一部分。完整记录见 [`phenomena_log.md`](phenomena_log.md) 的 PHY-001。
+
+### 长时程 rollout 出现交叉
+
+对随机种子 0 每 1000 步保存的快照做开环 rollout，晚期模型（step 6000）在短时程上明显优于早期模型（step 1000），从约 60 步开始转为更差。
+
+| horizon | step 1000 | step 6000 | 对比 |
+|---|---|---|---|
+| 1 | 0.0440 | 0.0023 | 好 19 倍 |
+| 10 | 0.0539 | 0.0189 | 好 2.9 倍 |
+| 30 | 0.0829 | 0.0746 | 好 1.1 倍 |
+| 60 | 0.2931 | 0.3463 | 差 1.18 倍 |
+| 120 | 0.6502 | 0.8238 | 差 1.27 倍 |
+| 240 | 0.5935 | 0.7573 | 差 1.28 倍 |
+
+积分步长减半后交叉仍然存在，h=240 时晚期模型差 1.23 倍。交叉点位置目前只来自随机种子 0 的快照级比较，仍需多种子确认。详见 PHY-002。
+
+### 受限自我修改的初步对照
+
+`src/meta/rsm.py` 实现了一个在训练中修改自身的循环：UCB1 控制器在变异白名单中选择动作，包括学习率缩放、损失权重调整、隐藏层扩容、参数噪声和优化器状态重置；所有提案先经过取值范围检查，再在验证损失观察窗口内决定接受或回滚。
+
+在 RTX 4060 上训练 8000 步，隐藏维度 256，潜在维度 32，batch size 128，weight decay 0.01。结果如下：
+
+| 指标 | RSM | 无 RSM（余弦学习率） | 固定学习率 7.1e-4 |
+|---|---|---|---|
+| 最终验证损失 | 0.0383 | 0.0568 | 0.0529 |
+| 最终测试损失 | 0.0286 | 0.0474 | 0.0486 |
+| 最终训练损失 | 0.0174 | 0.0065 | 0.0329 |
+| 泛化间隙（val − train） | 0.0209 | 0.0503 | 0.0200 |
+
+共 11 次提案：7 次接受，3 次回滚，1 次在训练结束时仍处于观察窗口。接受的修改包括三次下调学习率、两次隐藏层各扩容 4 个单元（净增 4440 参数）以及损失权重调整；被回滚的包括一次参数噪声提案（验证损失上升 121%）与一次动力学损失权重下调。
+
+这组结果仅有一个随机种子。对最后 10 个评估点做 Welch 检验，RSM 相对无 RSM 基线 p=0.32，相对固定学习率对照 p=0.057，均未达到显著水平，固定学习率对照已经解释了部分改善。因此该实验只作为机制验证的初步结果。
+
+另外，判决标准本身存在结构性问题：安全门只按短窗口验证损失评分，不检查能量漂移或长时程误差；循环接受过下调动力学损失权重的提案；动作选择与最终报告使用同一验证集。结合 PHY-001/002 中模型在短时程目标下压缩内部时间尺度的倾向，自我修改机制可能放大这一捷径。可信的判决需要纳入守恒与长时程的硬性判据，并使用独立于报告的元验证集。
+
+### 负结果与更正
+
+- 6000 步训练中未观察到顿悟相变：三个种子的验证损失均平滑下降，没有平台后的突降。
+- 早期 `experiments/quick` 报告中的 PHY-001、PHY-003、PHY-004 PASS 标记来自结构硬编码与判据伪影（例如辛体积由构造保证），已作废，相关说明保留在 `phenomena_log.md`。
+
+## 安装
+
+运行环境要求 Python 3.10 及以上、PyTorch 2.0 及以上、NumPy 1.24 及以上。
+
+```bash
+python -m pip install --upgrade pip
+
+# CPU 版 PyTorch
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+# 或根据本机驱动选择 CUDA 版本，例如 CUDA 12.6
+# python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+
+python -m pip install .
 ```
 
-## 文件结构
-- `phenomena_log.md` - 发现的现象（实测/机制/负结果三级）、证据链接、实验追踪表
-- `experiments_findings.md` - 实验数字速查表
-- `experiment_design.md` - 实验设计
-- `theory.md` - 理论框架与假设
-- `run_grokking.py` / `run_rsm.py` / `run_experiment.py` - 训练入口
-- `diagnose_drift.py` / `exp_dt_same_time.py` / `exp_separation.py` / `exp_horizon_crossover.py` - 现象诊断实验
-- `src/models/cpt.py` - CausalPhysicsTransformer（辛 MLP 哈密顿量 + leapfrog）
-- `src/meta/rsm.py` - 递归自修改机制（安全边界、SafetyGate、MetaController、RecursiveSelfModifier）
-- `experiments/` - 运行产物（已 gitignore，含 metrics/events/快照）
+开发时可使用可编辑安装，并跳过已单独安装的依赖：
+
+```bash
+python -m pip install -e . --no-deps
+```
+
+发行包名为 `selfmod-drift`，导入名为 `selfmod_drift`：
+
+```python
+from selfmod_drift.models.cpt import CausalPhysicsTransformer
+from selfmod_drift.meta.rsm import RecursiveSelfModifier
+```
+
+仓库根目录的训练脚本通过 `sys.path` 直接引用 `src/`，从源码检出目录即可运行。每个版本的 wheel 与源码包作为 Release 附件发布，见 [Releases](https://github.com/jincheng3870682453-hash/selfmod-drift/releases)。
+
+## 复现
+
+以下命令均从仓库根目录执行。
+
+```bash
+# PHY-001 / PHY-002：弹跳球长训练与快照诊断
+python run_grokking.py --tag e1_bb_s0 --seed 0 --steps 6000 --n_train 120 --eval_every 200 --snapshot_every 1000
+python exp_dt_same_time.py
+python exp_separation.py
+python exp_horizon_crossover.py --dir experiments/e1_bb_s0/snapshots
+
+# RSM 对照：8000 步，三组配置
+python run_rsm.py --tag r1_rsm --device cuda --steps 8000 --meta_interval 150 --eval_window 4 \
+  --eval_every 300 --hidden_dim 256 --latent_dim 32 --batch_size 128 --weight_decay 0.01
+python run_rsm.py --tag r1_base --device cuda --steps 8000 --eval_every 300 \
+  --hidden_dim 256 --latent_dim 32 --batch_size 128 --weight_decay 0.01 --no_rsm
+python run_rsm.py --tag r1_lrctrl --device cuda --steps 8000 --eval_every 300 \
+  --hidden_dim 256 --latent_dim 32 --batch_size 128 --weight_decay 0.01 --no_rsm \
+  --constant_lr --lr 0.00071
+
+# 冒烟测试
+python tests/test_rsm.py
+```
+
+运行产物写入 `experiments/<tag>/`，该目录已被忽略。小型证据文件（metrics、事件、诊断 JSON、日志）从运行产物复制到 `artifacts/` 并随仓库提交。
+
+## 仓库结构
+
+- `src/models/cpt.py`：CausalPhysicsTransformer、辛 MLP 哈密顿量、leapfrog 积分器
+- `src/meta/rsm.py`：VariationSpace、SafetyGate、MetaController、RecursiveSelfModifier
+- `src/data/physics_datasets.py`：BouncingBall、PlanetaryOrbit、DoublePendulum、SpringMass 模拟器
+- `src/training/trainer.py`：训练循环
+- `run_grokking.py`：E1 弹跳球实验（PHY-001/002）
+- `run_rsm.py`：RSM 对照实验（支持 `--no_rsm`、`--constant_lr`）
+- `run_experiment.py`：多系统通用实验入口
+- `diagnose_drift.py`、`exp_dt_same_time.py`、`exp_separation.py`、`exp_horizon_crossover.py`：漂移机制与 rollout 诊断
+- `tests/test_rsm.py`：RSM 冒烟测试
+- `artifacts/`：结论引用的证据文件
+- `assets/`：图标与徽章
+
+## 文档
+
+- [`phenomena_log.md`](phenomena_log.md)：现象日志，按实测现象、机制结果、负结果三级标注
+- [`experiments_findings.md`](experiments_findings.md)：实验数字速查
+- [`artifacts/README.md`](artifacts/README.md)：证据文件索引
+- [`CHANGELOG.md`](CHANGELOG.md)：版本记录
+- [`CITATION.cff`](CITATION.cff)：引用信息
+
+## 范围与限制
+
+- RSM 对照仅有一个随机种子，统计不显著；PHY-001 的三种子复现针对的是弹跳球系统与当前架构，不能直接外推到其他系统。
+- PHY-002 的交叉点只来自随机种子 0 的快照级比较，精确位置需要更细粒度快照与多种子验证。
+- `diagnose_drift.py` 与 `exp_separation.py` 使用独立的探针集及其归一化，绝对漂移值与训练期指标相差一个常数因子，趋势与方向一致。
+- `exp_horizon_crossover.py` 的初版存在目标序列被截断到 32 帧的错误；修正后的结果保存在 `horizon_crossover_fixed.json`，相关说明保留在脚本与证据索引中。
+
+## 引用与许可
+
+引用信息见 [`CITATION.cff`](CITATION.cff)。本项目采用 [MIT License](LICENSE)。

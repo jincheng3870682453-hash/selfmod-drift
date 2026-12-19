@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="172" height="20" viewBox="0 0 172 20" role="img" aria-label="replication: 3 random seeds">
+  <title>replication: 3 random seeds</title>
+  <linearGradient id="s" x2="0" y2="100%">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18"/>
+    <stop offset="1" stop-color="#000000" stop-opacity="0.08"/>
+  </linearGradient>
+  <clipPath id="r"><rect width="172" height="20" rx="3" fill="#FFFFFF"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="72" height="20" fill="#334155"/>
+    <rect x="72" width="100" height="20" fill="#047857"/>
+    <rect width="172" height="20" fill="url(#s)"/>
+  </g>
+  <g fill="#FFFFFF" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+    <text x="36" y="15" fill="#0B1220" fill-opacity="0.35">replication</text>
+    <text x="36" y="14">replication</text>
+    <text x="122" y="15" fill="#0B1220" fill-opacity="0.35">3 random seeds</text>
+    <text x="122" y="14">3 random seeds</text>
+  </g>
+</svg>

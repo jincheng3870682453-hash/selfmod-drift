@@ -11,6 +11,17 @@ analysis_results/
 *.pt
 *.npz
 *.png
+# Brand assets are tracked despite the general PNG rule above.
+!assets/*.png
+!assets/**/*.png
+
+# Python packaging and tooling caches
+build/
+dist/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
 
 # OS
 Thumbs.db

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="sd-title sd-desc">
+  <title id="sd-title">selfmod-drift</title>
+  <desc id="sd-desc">A particle displaced from its phase-space orbit, representing drift in a learned Hamiltonian system.</desc>
+  <defs>
+    <linearGradient id="sd-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1220"/>
+      <stop offset="1" stop-color="#1B2A44"/>
+    </linearGradient>
+    <linearGradient id="sd-orbit" x1="0" y1="0" x2="1" y2="0.35">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="0.55" stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#818CF8"/>
+    </linearGradient>
+    <radialGradient id="sd-glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FBBF24" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#FBBF24" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sd-bg)"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="4"/>
+  <g transform="rotate(-28 256 256)">
+    <ellipse cx="256" cy="256" rx="150" ry="88" fill="none" stroke="url(#sd-orbit)" stroke-width="18"/>
+    <line x1="430" y1="256" x2="448" y2="256" stroke="#FBBF24" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 17"/>
+    <circle cx="406" cy="256" r="30" fill="#38BDF8" fill-opacity="0.16"/>
+    <circle cx="406" cy="256" r="18" fill="#F8FAFC"/>
+    <circle cx="468" cy="256" r="46" fill="url(#sd-glow)"/>
+    <circle cx="468" cy="256" r="18" fill="#FBBF24"/>
+  </g>
+</svg>

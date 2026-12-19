@@ -1,107 +1,118 @@
+<p align="center">
+  <img src="assets/icon.svg" width="104" height="104" alt="selfmod-drift icon">
+</p>
+
 # selfmod-drift
 
-Small physics models that learn the next state better while conserving energy worse —
-and a bounded self-modification loop that edits the model during training.
+[![CI](https://github.com/jincheng3870682453-hash/selfmod-drift/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jincheng3870682453-hash/selfmod-drift/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jincheng3870682453-hash/selfmod-drift?sort=semver)](https://github.com/jincheng3870682453-hash/selfmod-drift/releases)
+[![License](https://img.shields.io/github/license/jincheng3870682453-hash/selfmod-drift)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+![status](assets/badges/status.svg)
+![replication](assets/badges/replication.svg)
 
-This repository is a **negative/mechanistic result**, not a claim of discovering a physical law.
-Full write-up: [`phenomena_log.md`](phenomena_log.md) (Chinese) · numbers: [`experiments_findings.md`](experiments_findings.md) (Chinese) · evidence files: [`artifacts/`](artifacts/).
+[中文](README.md)
 
-## What we found
+Research code and evidence bundle for small Hamiltonian world models. The work examines two questions: whether observation-level prediction accuracy and dynamical conservation improve together, and how a bounded recursive self-modification loop behaves when it edits its own training configuration.
 
-### 1. Prediction–conservation separation (3/3 seeds)
-On a bouncing-ball dataset, a 58k-parameter CausalPhysicsTransformer
-(encoder → latent `(q,p)` → learned Hamiltonian H → leapfrog → decoder) is trained for 6000 steps.
+Version 0.1.0 is a research preview. The completed work consists of mechanistic studies and negative results. No new physical law is claimed.
 
-| seed | val loss first → last | learned-H 30-step energy drift | Spearman(step, drift) |
-|------|------|------|------|
-| 0 | 2.45 → 0.034 | 2.0e-7 → 8.5e-3 | 0.994 |
-| 1 | 2.04 → 0.022 | 9.2e-6 → 2.3e-3 | 0.992 |
-| 2 | 2.22 → 0.041 | 4.9e-7 → 8.4e-4 | 0.994 |
+## Results
 
-The model gets better at predicting and *worse* at respecting its own conserved quantity.
-Mechanism (`diagnose_drift.py`, `exp_dt_same_time.py`): training shrinks the internal time scale
-(Hessian max eigenvalue +55%, latent step size +52%), so fixed-step leapfrog truncation error grows.
-Reducing dt by 4x lowers absolute drift 7x but the late model still drifts 4x more than the early one —
-the learned flow itself becomes stiffer, not just the integrator.
+### Prediction loss falls while energy drift rises
 
-### 2. Horizon crossover (seed 0 snapshots)
-Long open-loop rollouts: the late model is much better at short horizons and worse at long ones.
+A 58,261-parameter CausalPhysicsTransformer is trained for 6000 steps on bouncing-ball trajectories. The model consists of an encoder, a latent phase space `(q, p)`, a learned symplectic MLP Hamiltonian, a leapfrog integrator and a decoder. Across three random seeds, validation prediction loss decreases throughout training while the relative energy drift of the learned Hamiltonian after 30 open-loop steps increases monotonically.
 
-| horizon | step 1000 | step 6000 |
-|------|------|------|
-| 1 | 0.0440 | 0.0023 (19x better) |
-| 30 | 0.0829 | 0.0746 |
-| 120 | 0.6502 | 0.8238 (1.27x worse) |
-| 240 | 0.5935 | 0.7573 (1.28x worse) |
+| Seed | Validation loss (first to last) | 30-step energy drift (first to last) | Spearman(step, drift) |
+|---|---|---|---|
+| 0 | 2.4496 to 0.0342 | 2.0e-7 to 8.51e-3 | 0.994 |
+| 1 | 2.0353 to 0.0222 | 9.2e-6 to 2.33e-3 | 0.992 |
+| 2 | 2.2168 to 0.0410 | 4.9e-7 to 8.41e-4 | 0.994 |
 
-### 3. Bounded self-modification (one seed, not significant)
-`src/meta/rsm.py`: a UCB1 meta-controller proposes whitelisted mutations
-(`lr_scale`, loss `weight`, `grow_hidden`, `noise`, `reset_opt`), all bounded by
-`VariationSpace`; every proposal is snapshotted and rolled back if validation loss
-degrades >5% over 4 meta steps; 6 consecutive rejects trip a breaker.
+Mechanistic diagnostics (`diagnose_drift.py`, `exp_dt_same_time.py`, `exp_separation.py`) attribute the trend to a stiffer learned flow: the largest Hessian eigenvalue increases by 55% and the latent displacement per step increases by 52%, which amplifies the truncation error of fixed-step leapfrog integration. Reducing the integration step by a factor of four lowers the absolute drift about 7-fold; at fixed physical time the late model still drifts about 4 times more than the early model. The learned flow itself therefore becomes more sensitive, and integrator accuracy explains only part of the effect. See PHY-001 in [`phenomena_log.md`](phenomena_log.md) for the full record.
 
-8000 steps on an RTX 4060, hidden 256, latent 32:
+### Long-horizon rollout crossover
 
-| | RSM | no RSM (cosine lr) | fixed lr = RSM's final lr |
-|------|------|------|------|
-| final val | **0.0383** | 0.0568 | 0.0529 |
-| final test | **0.0286** | 0.0474 | 0.0486 |
-| val−train gap | 0.0209 | 0.0503 | 0.0200 |
+Open-loop rollouts of the seed-0 snapshots show that the late model (step 6000) is clearly better than the early model (step 1000) at short horizons and worse from about 60 steps onward.
 
-11 proposals: 7 accepted, 3 rolled back (incl. a parameter-noise proposal that degraded
-val by 121%), 1 pending. **Single seed; Welch tests on the last 10 eval points are not
-significant (p=0.32 vs base, p=0.057 vs fixed-lr).** The fixed-lr control explains part
-of the gain. Do not read this as "the model discovered physics".
+| Horizon | Step 1000 | Step 6000 | Comparison |
+|---|---|---|---|
+| 1 | 0.0440 | 0.0023 | 19x better |
+| 10 | 0.0539 | 0.0189 | 2.9x better |
+| 30 | 0.0829 | 0.0746 | 1.1x better |
+| 60 | 0.2931 | 0.3463 | 1.18x worse |
+| 120 | 0.6502 | 0.8238 | 1.27x worse |
+| 240 | 0.5935 | 0.7573 | 1.28x worse |
 
-### Negative results
-- **No grokking / phase transition** in 6000 steps (3 seeds): val loss decreases smoothly.
-- Early `experiments/quick` PASS flags were structural artifacts (symplectic volume is
-  hard-coded by construction); discarded.
+The crossover persists when the integration step is halved: at h=240 the late model is 1.23x worse. The crossover location currently comes from a snapshot-level comparison for seed 0 and needs multi-seed confirmation. See PHY-002.
 
-### Caveat: self-modification is structurally suspect here
-The very mechanism is part of the problem. In this setup the safety gate scores a mutation
-**only by short-window validation loss** — physical invariants (energy drift, long-horizon
-rollouts) are never in the objective. The loop literally accepted a proposal that lowered the
-dynamics-loss weight, and it picked lr/mutations by looking at the same validation set it is
-later evaluated on. PHY-001/002 show the base model already takes the shortcut of "internal
-time-scale compression" under a short-horizon objective; giving it the right to edit itself
-under the same objective amplifies that shortcut rather than correcting it. A trustworthy gate
-would need hard conservation/long-horizon criteria in the verdict and a meta-validation split
-separate from reporting. Treat the RSM numbers as an engineering pilot, not evidence that
-self-modification helps.
+### Bounded self-modification pilot
 
-## Repository layout
+`src/meta/rsm.py` implements a training loop that modifies itself. A UCB1 controller selects mutations from a whitelist: learning-rate scaling, loss-weight adjustment, hidden-layer growth, parameter noise and optimizer-state reset. Every proposal first passes a bounds check and is then accepted or rolled back based on validation loss over an observation window.
 
-```
-src/models/cpt.py            CausalPhysicsTransformer, SymplecticMLP Hamiltonian, leapfrog
-src/meta/rsm.py              VariationSpace, SafetyGate, MetaController, RecursiveSelfModifier
-src/data/physics_datasets.py BouncingBall / PlanetaryOrbit / DoublePendulum / SpringMass
-src/training/trainer.py      training loop
-run_grokking.py              E1 bouncing-ball experiment (PHY-001/002)
-run_rsm.py                   RSM self-modification experiment (+ --no_rsm, --constant_lr)
-diagnose_drift.py            drift vs latent norm / Hessian / dt scan
-exp_dt_same_time.py          dt-scaling at fixed physical time
-exp_separation.py            accumulation mode + short-horizon crossover scan
-exp_horizon_crossover.py     open-loop rollout curves per snapshot
-tests/test_rsm.py            smoke tests (5/5)
-artifacts/                   small evidence JSON/JSONL/logs cited by the write-up
+The comparison below uses 8000 steps on an RTX 4060 with hidden size 256, latent size 32, batch size 128 and weight decay 0.01.
+
+| Metric | RSM | No RSM (cosine learning rate) | Fixed learning rate 7.1e-4 |
+|---|---|---|---|
+| Final validation loss | 0.0383 | 0.0568 | 0.0529 |
+| Final test loss | 0.0286 | 0.0474 | 0.0486 |
+| Final training loss | 0.0174 | 0.0065 | 0.0329 |
+| Generalization gap (val - train) | 0.0209 | 0.0503 | 0.0200 |
+
+There were 11 proposals: 7 accepted, 3 rolled back and 1 still in its observation window at the end of training. Accepted changes include three learning-rate reductions, two hidden-layer growth steps of 4 units each (4440 parameters net) and loss-weight adjustments. Rolled-back changes include a parameter-noise proposal that raised validation loss by 121% and a reduction of the dynamics-loss weight.
+
+This comparison uses a single random seed. Welch tests on the last 10 evaluation points give p = 0.32 for RSM versus the no-RSM baseline and p = 0.057 versus the fixed-learning-rate control. Neither is significant, and the fixed-learning-rate control explains part of the improvement. The experiment is reported as an engineering pilot only.
+
+The verdict criterion is also structurally weak. The safety gate scores a mutation only by short-window validation loss and does not check energy drift or long-horizon error. The loop accepted a proposal that lowered the dynamics-loss weight. Mutation selection and final reporting share the same validation set. Together with the tendency in PHY-001/002 for the model to compress its internal time scale under a short-horizon objective, self-modification may amplify that shortcut. A reliable gate would need hard conservation and long-horizon criteria plus a meta-validation split independent of the reported evaluation set.
+
+### Negative results and corrections
+
+- No grokking transition was observed in 6000 steps. Validation loss decreased smoothly for all three seeds, with no plateau followed by a sudden drop.
+- The PHY-001, PHY-003 and PHY-004 PASS flags in the early `experiments/quick` report came from structural hard-coding and criterion artifacts (for example, symplectic volume is guaranteed by construction). They are retracted; the explanation is retained in `phenomena_log.md`.
+
+## Installation
+
+Requirements: Python 3.10 or newer, PyTorch 2.0 or newer, NumPy 1.24 or newer.
+
+```bash
+python -m pip install --upgrade pip
+
+# CPU PyTorch
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+# Or a CUDA build matching the local driver, for example CUDA 12.6
+# python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+
+python -m pip install .
 ```
 
-`experiments/` (raw runs, `*.pt` snapshots) is gitignored; the small files needed to
-reproduce the tables are in `artifacts/`.
+For development, install in editable mode without resolving dependencies again:
+
+```bash
+python -m pip install -e . --no-deps
+```
+
+The distribution name is `selfmod-drift` and the import name is `selfmod_drift`:
+
+```python
+from selfmod_drift.models.cpt import CausalPhysicsTransformer
+from selfmod_drift.meta.rsm import RecursiveSelfModifier
+```
+
+The training scripts in the repository root add `src/` to `sys.path` at runtime, so they can run directly from a source checkout without installation. Wheels and source distributions for each version are attached to [Releases](https://github.com/jincheng3870682453-hash/selfmod-drift/releases).
 
 ## Reproduce
 
-CPU works as-is. For CUDA, install a matching PyTorch build and pass `--device cuda`.
+Run all commands from the repository root.
 
-```powershell
-# PHY-001 / PHY-002 (bouncing ball, 6000 steps, ~13 min CPU)
+```bash
+# PHY-001 / PHY-002: bouncing-ball training and snapshot diagnostics
 python run_grokking.py --tag e1_bb_s0 --seed 0 --steps 6000 --n_train 120 --eval_every 200 --snapshot_every 1000
 python exp_dt_same_time.py
 python exp_separation.py
 python exp_horizon_crossover.py --dir experiments/e1_bb_s0/snapshots
 
-# RSM vs no-RSM vs fixed-lr (8000 steps, RTX 4060 ~30 min each)
+# RSM comparison: 8000 steps, three configurations
 python run_rsm.py --tag r1_rsm --device cuda --steps 8000 --meta_interval 150 --eval_window 4 \
   --eval_every 300 --hidden_dim 256 --latent_dim 32 --batch_size 128 --weight_decay 0.01
 python run_rsm.py --tag r1_base --device cuda --steps 8000 --eval_every 300 \
@@ -110,14 +121,41 @@ python run_rsm.py --tag r1_lrctrl --device cuda --steps 8000 --eval_every 300 \
   --hidden_dim 256 --latent_dim 32 --batch_size 128 --weight_decay 0.01 --no_rsm \
   --constant_lr --lr 0.00071
 
-# smoke tests (no pytest required)
-python -c "import importlib.util as u; s=u.spec_from_file_location('t','tests/test_rsm.py'); m=u.module_from_spec(s); s.loader.exec_module(m); [getattr(m,n)() for n in dir(m) if n.startswith('test_')]; print('ok')"
+# Smoke tests
+python tests/test_rsm.py
 ```
 
-## Status / limitations
-- Single seed for the RSM comparison; seeds 1–2 exist only for PHY-001/002.
-- `diagnose_drift.py` and `exp_separation.py` use a fresh probe set with its own normalization,
-  so absolute drift values differ from the training-time metric by a constant factor; signs and
-  trends are the same.
-- `exp_horizon_crossover.py` first version had a bug (targets truncated to 32 frames); the fixed
-  result is `horizon_crossover_fixed.json` and the bug is documented in the script docstring.
+Run outputs are written to `experiments/<tag>/`, which is gitignored. Small evidence files (metrics, events, diagnostic JSON and logs) are copied from run outputs into `artifacts/` and committed with the repository.
+
+## Repository layout
+
+- `src/models/cpt.py`: CausalPhysicsTransformer, symplectic MLP Hamiltonian, leapfrog integrator
+- `src/meta/rsm.py`: VariationSpace, SafetyGate, MetaController, RecursiveSelfModifier
+- `src/data/physics_datasets.py`: BouncingBall, PlanetaryOrbit, DoublePendulum and SpringMass simulators
+- `src/training/trainer.py`: training loop
+- `run_grokking.py`: E1 bouncing-ball experiment (PHY-001/002)
+- `run_rsm.py`: RSM comparison experiment (supports `--no_rsm`, `--constant_lr`)
+- `run_experiment.py`: general multi-system experiment entry point
+- `diagnose_drift.py`, `exp_dt_same_time.py`, `exp_separation.py`, `exp_horizon_crossover.py`: drift-mechanism and rollout diagnostics
+- `tests/test_rsm.py`: RSM smoke tests
+- `artifacts/`: evidence files cited by the write-up
+- `assets/`: icon and badges
+
+## Documentation
+
+- [`phenomena_log.md`](phenomena_log.md): research log with measured phenomena, mechanistic results and negative results (Chinese)
+- [`experiments_findings.md`](experiments_findings.md): numeric reference tables (Chinese)
+- [`artifacts/README.md`](artifacts/README.md): evidence file index
+- [`CHANGELOG.md`](CHANGELOG.md): release history
+- [`CITATION.cff`](CITATION.cff): citation metadata
+
+## Scope and limitations
+
+- The RSM comparison uses one random seed and is not statistically significant. The three-seed replication in PHY-001 covers the bouncing-ball system and the current architecture only; it does not directly generalize to other systems.
+- The PHY-002 crossover location comes from snapshot-level comparison for seed 0 only. Finer snapshots and multiple seeds are needed to locate it precisely.
+- `diagnose_drift.py` and `exp_separation.py` use a separate probe set with its own normalization. Absolute drift values differ from the training-time metric by a constant factor; signs and trends agree.
+- The first version of `exp_horizon_crossover.py` truncated targets at 32 frames. The corrected result is stored in `horizon_crossover_fixed.json`; the note is retained in the script and the evidence index.
+
+## Citation and license
+
+Citation metadata is in [`CITATION.cff`](CITATION.cff). This project is released under the [MIT License](LICENSE).
