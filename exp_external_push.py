@@ -201,9 +201,11 @@ def run_arm(arm, seed, args, device, out_dir):
         json.dump(summary, f, indent=2)
     with open(out_dir / 'val_curve.json', 'w', encoding='utf-8') as f:
         json.dump(val_curve, f, indent=2)
-    print(f"[{arm} s{seed}] {json.dumps({k: summary[k] for k in (
-        'growth_proposals','growth_accepted','growth_units_accepted','total_events',
-        'accepted_events','params_final','val_first','val_final','test_total')})}")
+    keys = ('growth_proposals', 'growth_accepted', 'growth_units_accepted',
+            'total_events', 'accepted_events', 'params_final', 'val_first',
+            'val_final', 'test_total')
+    brief = json.dumps({k: summary[k] for k in keys})
+    print(f"[{arm} s{seed}] {brief}")
     return summary
 
 
