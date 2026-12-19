@@ -58,6 +58,18 @@ of the gain. Do not read this as "the model discovered physics".
 - Early `experiments/quick` PASS flags were structural artifacts (symplectic volume is
   hard-coded by construction); discarded.
 
+### Caveat: self-modification is structurally suspect here
+The very mechanism is part of the problem. In this setup the safety gate scores a mutation
+**only by short-window validation loss** — physical invariants (energy drift, long-horizon
+rollouts) are never in the objective. The loop literally accepted a proposal that lowered the
+dynamics-loss weight, and it picked lr/mutations by looking at the same validation set it is
+later evaluated on. PHY-001/002 show the base model already takes the shortcut of "internal
+time-scale compression" under a short-horizon objective; giving it the right to edit itself
+under the same objective amplifies that shortcut rather than correcting it. A trustworthy gate
+would need hard conservation/long-horizon criteria in the verdict and a meta-validation split
+separate from reporting. Treat the RSM numbers as an engineering pilot, not evidence that
+self-modification helps.
+
 ## Repository layout
 
 ```
