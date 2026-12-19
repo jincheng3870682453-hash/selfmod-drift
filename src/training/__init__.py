@@ -4,7 +4,6 @@ from .trainer import (
     PhysicsTrainer,
     EMACallback,
     CosineLRScheduler,
-    ExperimentRunner,
     create_trainer_from_config,
 )
 
@@ -13,6 +12,5 @@ __all__ = [
     'PhysicsTrainer',
     'EMACallback',
     'CosineLRScheduler',
-    'ExperimentRunner',
     'create_trainer_from_config',
 ]

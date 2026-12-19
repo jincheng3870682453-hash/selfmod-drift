@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Data / artifacts
+data/
+checkpoints/
+experiments/
+analysis_results/
+*.pt
+*.npz
+*.png
+
+# OS
+Thumbs.db
+.DS_Store

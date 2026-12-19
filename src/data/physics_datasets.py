@@ -198,6 +198,10 @@ class DoublePendulumSim(PhysicsSimulator):
         th1, th2, om1, om2 = state
         m1, m2, L1, L2, g = self.m1, self.m2, self.L1, self.L2, self.g
         
+        # 限制角速度防止数值爆炸
+        om1 = np.clip(om1, -50, 50)
+        om2 = np.clip(om2, -50, 50)
+        
         # 中间量
         cos12 = math.cos(th1 - th2)
         sin12 = math.sin(th1 - th2)
@@ -206,6 +210,8 @@ class DoublePendulumSim(PhysicsSimulator):
         
         # 分母
         denom = m1 + m2 * sin12**2
+        if denom < 1e-6:
+            denom = 1e-6
         
         # 角加速度 (推导自欧拉-拉格朗日方程)
         om1_dot = (m2 * g * sin2 * cos12 - m2 * sin12 * (L1 * om1**2 * cos12 + L2 * om2**2) 
@@ -214,15 +220,32 @@ class DoublePendulumSim(PhysicsSimulator):
         om2_dot = ((m1 + m2) * (g * sin1 * cos12 - L1 * om1**2 * sin12 - g * sin2)
                    + m2 * L2 * om2**2 * sin12 * cos12) / (L2 * denom)
         
+        # 限制角加速度
+        om1_dot = np.clip(om1_dot, -200, 200)
+        om2_dot = np.clip(om2_dot, -200, 200)
+        
         return np.array([om1, om2, om1_dot, om2_dot], dtype=np.float32)
     
     def step(self, state: np.ndarray, action: np.ndarray = None) -> np.ndarray:
-        # RK4 积分
-        k1 = self._derivatives(state)
-        k2 = self._derivatives(state + 0.5 * self.dt * k1)
-        k3 = self._derivatives(state + 0.5 * self.dt * k2)
-        k4 = self._derivatives(state + self.dt * k3)
-        return state + (self.dt / 6) * (k1 + 2*k2 + 2*k3 + k4)
+        # RK4 积分，带数值保护
+        try:
+            k1 = self._derivatives(state)
+            k2 = self._derivatives(state + 0.5 * self.dt * k1)
+            k3 = self._derivatives(state + 0.5 * self.dt * k2)
+            k4 = self._derivatives(state + self.dt * k3)
+            new_state = state + (self.dt / 6) * (k1 + 2*k2 + 2*k3 + k4)
+            
+            # 归一化角度到 [-pi, pi]
+            new_state[0] = ((new_state[0] + math.pi) % (2*math.pi)) - math.pi
+            new_state[1] = ((new_state[1] + math.pi) % (2*math.pi)) - math.pi
+            # 限制角速度
+            new_state[2] = np.clip(new_state[2], -50, 50)
+            new_state[3] = np.clip(new_state[3], -50, 50)
+            
+            return new_state
+        except (ValueError, OverflowError, FloatingPointError):
+            # 数值错误时返回稳定状态
+            return np.array([state[0], state[1], 0.0, 0.0], dtype=np.float32)
     
     def get_end_effector_pos(self, state: np.ndarray) -> np.ndarray:
         """计算两个端点位置"""
@@ -383,13 +406,28 @@ def generate_planetary_orbit_data(
         sim = PlanetaryOrbitSim(GM=GM, dt=dt)
         
         # 从能量和角动量采样初始条件 (椭圆轨道)
-        E = np.random.uniform(*energy_range)
-        L = np.random.uniform(*angular_momentum_range)
+        # 约束: E < 0 且 1 + 2EL^2/GM^2 >= 0 (椭圆轨道条件)
+        # 即 L^2 <= GM^2 / (2|E|)
+        max_L_sq = GM**2 / (2 * abs(energy_range[0]))  # 使用最负的能量
         
-        # 半长轴 a = -GM/(2E)
-        a = -GM / (2 * E)
-        # 离心率 e = sqrt(1 + 2EL^2/GM^2)
-        e = math.sqrt(1 + 2 * E * L**2 / GM**2)
+        for _attempt in range(10):  # 重试直到找到有效参数
+            E = np.random.uniform(*energy_range)
+            L_max = math.sqrt(GM**2 / (2 * abs(E))) * 0.99  # 留余量
+            L = np.random.uniform(angular_momentum_range[0], min(angular_momentum_range[1], L_max))
+            
+            # 半长轴 a = -GM/(2E)
+            a = -GM / (2 * E)
+            # 离心率 e = sqrt(1 + 2EL^2/GM^2)
+            e_sq = 1 + 2 * E * L**2 / GM**2
+            if e_sq >= 0 and e_sq < 1:
+                e = math.sqrt(e_sq)
+                break
+        else:
+            # 兜底：圆轨道
+            E = energy_range[1]  # 最接近0的负能量
+            a = -GM / (2 * E)
+            L = math.sqrt(GM * a)  # 圆轨道角动量
+            e = 0.0
         
         # 近地点距离
         r_peri = a * (1 - e)
@@ -576,17 +614,18 @@ class PhysicsDataset(Dataset):
         
         # 动作 (如果有)
         action_input = None
-        if traj.actions.shape[1] > 0:
+        if traj.actions is not None and traj.actions.shape[1] > 0:
             action_input = traj.actions[start:pred_end]
-            
-        return {
-            'obs': torch.from_numpy(obs_input).float(),      # [W, obs_dim]
-            'obs_target': torch.from_numpy(obs_target).float(), # [W+P, obs_dim]
-            'actions': torch.from_numpy(action_input).float() if action_input is not None else None,
-            'params': traj.params,
+
+        item = {
+            'obs': torch.from_numpy(obs_input).float(),        # [W, obs_dim]
+            'obs_target': torch.from_numpy(obs_target).float(),  # [W+P, obs_dim]
             'traj_idx': traj_idx,
             'start': start,
         }
+        if action_input is not None:
+            item['actions'] = torch.from_numpy(action_input).float()
+        return item
 
 
 def create_dataloaders(

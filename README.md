@@ -1,14 +1,36 @@
 # Physics Discovery Research: Small Models Learning Real Physical Laws
 
 ## 研究目标
-训练一个小模型，让它能够**真实地学会/发现物理规律**，而不是像 Transformer 那样仅仅预测下一个 token。探索在训练过程中出现的**全新特性/现象**——类似于过拟合后的顿悟与涌现。
+训练一个小模型，让它能够**真实地学会/发现物理规律**，而不是像 Transformer 那样仅仅预测下一个 token。探索在训练过程中出现的**全新特性/现象**。
 
-## 核心假设
-- 现有架构（Transformer）本质是统计模式匹配，不具备因果推理与物理建模能力
-- 小模型在特定条件下（长时间训练、特定数据、特定架构改进）可能出现**相变式的能力涌现**
-- 这种涌现不是简单的过拟合，而是模型内部形成了**物理一致的内部世界模型**
+## 当前进展摘要 (2026-12-20)
+详见 `phenomena_log.md` 与 `experiments_findings.md`。
 
-## 记录文档
-- `phenomena_log.md` - 发现的新现象记录
-- `experiment_design.md` - 实验设计文档
+### 已确认的实测现象（3 seed 复现）
+- **PHY-001 预测–守恒分离**：随训练，预测误差单调下降，但模型自学的哈密顿量在开环积分中的相对能量漂移单调上升（Spearman 0.99+，p<1e-26）。机制是学到的潜在流越来越"快/陡"（Hessian ↑55%，每步位移 ↑52%），固定步长 leapfrog 截断误差随之放大。
+- **PHY-002 长时程交叉**：晚期模型在 h≤30 短时程更准（好 2.9–19x），但在 h≥120 长时程反而更差（差 1.27–1.39x）；缩小 dt 后交叉仍在，说明是表示层面的问题而不仅是积分器太粗。
+
+### 机制结果（不构成新物理现象）
+- **RSM 递归自修改**（`src/meta/rsm.py`，带安全边界/验证回滚/UCB1 bandit）：在 RTX 4060 GPU 上完成 8000 步对照，自动学会降 lr + 扩容 + 调权重，最终 val 0.0383 vs 基线 0.0568 vs 固定 lr 对照 0.0529。**单 seed，统计不显著**（p=0.32 / 0.057），不能声称显著优于基线。
+
+### 负结果
+- **NEG-001 无顿悟相变**：6000 步验证损失平滑下降，无 grokking。
+- **早期 quick 报告**的 PHY-001/003/004 PASS 是结构硬编码/判据伪影，已作废。
+
+## 运行方式（RTX 4060）
+CUDA 版 PyTorch 位于 `C:\torchcu\site`（wheel 备份 `C:\torchcu\Torch_wheel.whl`），运行时：
+```powershell
+$env:PYTHONPATH='C:\torchcu\site'
+python run_rsm.py --tag <name> --device cuda --steps 8000 --meta_interval 150 --eval_every 300 --hidden_dim 256 --latent_dim 32 --batch_size 128 --weight_decay 0.01
+```
+
+## 文件结构
+- `phenomena_log.md` - 发现的现象（实测/机制/负结果三级）、证据链接、实验追踪表
+- `experiments_findings.md` - 实验数字速查表
+- `experiment_design.md` - 实验设计
 - `theory.md` - 理论框架与假设
+- `run_grokking.py` / `run_rsm.py` / `run_experiment.py` - 训练入口
+- `diagnose_drift.py` / `exp_dt_same_time.py` / `exp_separation.py` / `exp_horizon_crossover.py` - 现象诊断实验
+- `src/models/cpt.py` - CausalPhysicsTransformer（辛 MLP 哈密顿量 + leapfrog）
+- `src/meta/rsm.py` - 递归自修改机制（安全边界、SafetyGate、MetaController、RecursiveSelfModifier）
+- `experiments/` - 运行产物（已 gitignore，含 metrics/events/快照）

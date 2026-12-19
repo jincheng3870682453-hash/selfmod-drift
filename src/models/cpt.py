@@ -66,9 +66,11 @@ class SymplecticMLP(nn.Module):
     
     def vector_field(self, z: torch.Tensor) -> torch.Tensor:
         """辛向量场：f(z) = J ∇H(z)"""
-        z = z.detach().requires_grad_(True)
-        H = self.forward(z)
-        grad_H = torch.autograd.grad(H.sum(), z, create_graph=True)[0]
+        with torch.enable_grad():
+            if not z.requires_grad:
+                z = z.detach().requires_grad_(True)
+            H = self.forward(z)
+            grad_H = torch.autograd.grad(H.sum(), z, create_graph=True)[0]
         return grad_H @ self.J.to(z.device).T
 
 
@@ -369,15 +371,42 @@ class PhysicsConsistencyRegularizer(nn.Module):
         return F.mse_loss(L_t.mean(), L_tp1.mean())
     
     def symplectic_volume_preservation(self, hamiltonian: SymplecticMLP, z: torch.Tensor) -> torch.Tensor:
-        """辛体积保持: det(∂z_{t+1}/∂z_t) = 1 等价于散度为零"""
-        # 计算向量场散度: ∇·f(z) = trace(∂f/∂z)
-        z = z.detach().requires_grad_(True)
-        f = hamiltonian.vector_field(z)
-        div = 0
-        for i in range(self.latent_dim):
-            grad = torch.autograd.grad(f[:, i].sum(), z, create_graph=True, retain_graph=True)[0]
-            div += grad[:, i]
-        return (div ** 2).mean()
+        """
+        离散映射的相空间体积保持检查 (评估用)
+
+        注意: 由于向量场硬编码为 f = J∇H 且使用辛积分器, 该量在结构上恒为 0。
+        这里返回的是**数值**偏差 (浮点误差/积分器实现误差), 仅作为诊断指标。
+        """
+        D = z.shape[1]
+        n_probe = min(8, z.shape[0])
+        z_probe = z[:n_probe].detach()
+        dt = 0.1
+        log_dets = []
+        for i in range(n_probe):
+            zi = z_probe[i:i+1].clone().requires_grad_(True)
+            z_next = hamiltonian.vector_field(zi) * dt + zi
+            jac = torch.autograd.grad(z_next.sum(), zi, create_graph=False)[0]
+            if jac.dim() == 2:
+                log_dets.append(torch.linalg.slogdet(jac)[1])
+        if not log_dets:
+            return torch.zeros((), device=z.device)
+        return torch.stack([d.abs() for d in log_dets]).mean()
+
+    def flow_consistency(self, hamiltonian: SymplecticMLP, z: torch.Tensor, dt: float = 0.2) -> torch.Tensor:
+        """
+        流半群一致性 (可训练的正则项):
+        一步 dt 积分 应等于 两步 dt/2 积分。
+        该项惩罚学习到的 H 的粗糙度, 使哈密顿量在训练中变得更平滑、更接近真实可积结构。
+        """
+        f = hamiltonian.vector_field
+        # 一步 dt
+        k1 = f(z)
+        one = z + dt * k1
+        # 两步 dt/2
+        h = dt / 2
+        mid = z + h * f(z)
+        two = mid + h * f(mid)
+        return F.mse_loss(one, two)
     
     def causal_dag_constraint(self, adjacency: torch.Tensor) -> torch.Tensor:
         """DAG 无环约束: trace(exp(W∘W)) - d = 0 (NOTEARS)"""
@@ -399,8 +428,8 @@ class PhysicsConsistencyRegularizer(nn.Module):
         losses = {}
         losses['energy'] = self.energy_conservation(hamiltonian, z_t, z_tp1)
         losses['momentum'] = self.momentum_conservation(z_t, z_tp1)
-        losses['angular_momentum'] = self.angular_momentum_conservation(z_t, z_tp1)
-        losses['symplectic_volume'] = self.symplectic_volume_preservation(hamiltonian, z_t)
+        losses['angular'] = self.angular_momentum_conservation(z_t, z_tp1)
+        losses['symplectic'] = self.flow_consistency(hamiltonian, z_t)
         if adjacency is not None:
             losses['dag'] = self.causal_dag_constraint(adjacency)
         return losses
@@ -501,6 +530,7 @@ class CausalPhysicsTransformer(nn.Module):
         lambda_angular: float = 5.0,
         lambda_symplectic: float = 1.0,
         lambda_dag: float = 0.1,
+        lambda_kl: float = 0.0,
     ):
         super().__init__()
         self.obs_dim = obs_dim
@@ -531,6 +561,7 @@ class CausalPhysicsTransformer(nn.Module):
             'angular': lambda_angular,
             'symplectic': lambda_symplectic,
             'dag': lambda_dag,
+            'kl': lambda_kl,
         }
         
     def forward(
@@ -599,93 +630,115 @@ class CausalPhysicsTransformer(nn.Module):
         do_actions: Optional[torch.Tensor] = None,
         obs_cf_target: Optional[torch.Tensor] = None,
     ) -> Dict[str, torch.Tensor]:
-        """计算所有损失分量"""
-        B = obs.shape[0]
-        steps = obs.shape[1] - 1 if obs.dim() == 3 else 1
-        
+        """
+        计算所有损失分量
+
+        obs:        [B, W, D]   输入窗口
+        obs_target: [B, W+P, D] 完整目标 (含输入窗口)
+        """
+        steps = (obs_target.shape[1] - 1) if obs_target is not None else (obs.shape[1] - 1)
+        steps = max(1, steps)
+
         out = self.forward(obs, actions, steps=steps, do_actions=do_actions)
-        
+
         losses = {}
-        
-        # 1. 重构损失
-        if obs_target is not None:
-            losses['recon'] = F.mse_loss(out['obs_pred'], obs_target)
+
+        # 1. 重构损失 (仅输入窗口部分: 编码-解码自洽)
+        recon_steps = obs.shape[1]
+        losses['recon'] = F.mse_loss(out['obs_pred'][:, :recon_steps], obs)
+
+        # 2. 动力学/开环预测损失 (窗口之后的部分)
+        if obs_target is not None and obs_target.shape[1] > recon_steps:
+            losses['dyn'] = F.mse_loss(
+                out['obs_pred'][:, recon_steps:], obs_target[:, recon_steps:])
         else:
-            losses['recon'] = F.mse_loss(out['obs_pred'][:, 0], obs[:, 0])
-            
-        # 2. 动力学一致性损失 (多步预测)
-        if steps > 1 and obs_target is not None:
-            losses['dyn'] = F.mse_loss(out['obs_pred'][:, 1:], obs_target[:, 1:])
-        else:
-            losses['dyn'] = torch.tensor(0.0, device=obs.device)
-            
+            losses['dyn'] = torch.zeros((), device=obs.device)
+
         # 3. 因果/反事实损失
         if do_actions is not None and obs_cf_target is not None and out['z_cf'] is not None:
             obs_cf_pred = self.lwm.decode(out['z_cf'])
             losses['causal'] = F.mse_loss(obs_cf_pred, obs_cf_target)
         else:
-            losses['causal'] = torch.tensor(0.0, device=obs.device)
-            
+            losses['causal'] = torch.zeros((), device=obs.device)
+
         # 4. 物理一致性损失 (PCR)
         z_t = out['z_pred'][:, :-1].flatten(0, 1)
         z_tp1 = out['z_pred'][:, 1:].flatten(0, 1)
         pcr_losses = self.pcr(self.lwm.hamiltonian, z_t, z_tp1)
         for k, v in pcr_losses.items():
             losses[k] = v
-            
-        # 5. VAE KL 散度 (可选)
-        losses['kl'] = -0.5 * torch.mean(1 + out['logvar'] - out['z0'].pow(2) - out['logvar'].exp())
-        
-        # 总损失
-        total = 0
+
+        # 5. VAE KL (默认权重 0, 仅保留接口)
+        losses['kl'] = -0.5 * torch.mean(
+            1 + out['logvar'] - out['z0'].pow(2) - out['logvar'].exp())
+
+        total = torch.zeros((), device=obs.device)
         for k, v in losses.items():
             weight = self.lambdas.get(k, 1.0)
-            total += weight * v
+            total = total + weight * v
         losses['total'] = total
-        
+
         return losses
     
-    @torch.no_grad()
     def evaluate_physics_consistency(self, dataloader, device) -> Dict:
-        """评估物理一致性指标"""
+        """
+        评估物理一致性指标
+
+        指标含义:
+        - energy_drift: 长时 rollout 后 H(z) 的相对漂移 (理想为 0)
+        - momentum_drift: 潜在动量分量均值漂移 (理想为 0)
+        - latent_dispersion: 潜在轨迹的分散程度 (太小说明模式坍塌)
+        - one_step_mse: 一步预测误差
+        - rollout_mse: 20 步开环预测误差 (衡量长期稳定性)
+        """
+        was_training = self.training
         self.eval()
         metrics = {
             'energy_drift': [],
             'momentum_drift': [],
-            'angular_momentum_drift': [],
-            'symplectic_volume_error': [],
-            'long_term_mse': [],
-            'counterfactual_acc': [],
+            'latent_dispersion': [],
+            'one_step_mse': [],
+            'rollout_mse': [],
         }
+        
+        H = self.lwm.hamiltonian
+        half = self.latent_dim // 2
         
         for batch in dataloader:
             obs = batch['obs'].to(device)
-            actions = batch.get('actions')
-            if actions is not None:
-                actions = actions.to(device)
+            obs_target = batch.get('obs_target')
+            if obs_target is not None:
+                obs_target = obs_target.to(device)
                 
-            # 长期轨迹预测
-            out = self.forward(obs[:, :1], actions, steps=100)
-            z_pred = out['z_pred']
+            with torch.no_grad():
+                z0, _ = self.lwm.encode(obs[:, 0])
+                z_pred = self.lwm.rollout(z0, 30)
+                
+                H_0 = H(z_pred[:, 0])
+                H_T = H(z_pred[:, -1])
+                scale = H_0.abs().mean().clamp(min=1e-6)
+                metrics['energy_drift'].append(((H_T - H_0).abs().mean() / scale).item())
+                
+                p_0 = z_pred[:, 0, half:].mean(0)
+                p_T = z_pred[:, -1, half:].mean(0)
+                metrics['momentum_drift'].append((p_T - p_0).abs().mean().item())
+                
+                metrics['latent_dispersion'].append(z_pred[:, 0].std(0).mean().item())
+                
+                # 一步 & 20 步开环预测误差
+                if obs_target is not None and obs_target.shape[1] > 21:
+                    one = self.lwm.decode(self.lwm.dynamics_step(z0))
+                    metrics['one_step_mse'].append(
+                        F.mse_loss(one, obs_target[:, 1]).item())
+                    z_roll = self.lwm.rollout(z0, 20)
+                    rec = self.lwm.decode(z_roll.flatten(0, 1)).view(z0.shape[0], 21, -1)
+                    metrics['rollout_mse'].append(
+                        F.mse_loss(rec[:, 1:], obs_target[:, 1:21]).item())
+                    
+        if was_training:
+            self.train()
             
-            # 能量漂移
-            H = self.lwm.hamiltonian
-            H_0 = H(z_pred[:, 0])
-            H_T = H(z_pred[:, -1])
-            metrics['energy_drift'].append((H_T - H_0).abs().mean().item())
-            
-            # 动量漂移
-            half = self.latent_dim // 2
-            p_0 = z_pred[:, 0, half:].mean(0)
-            p_T = z_pred[:, -1, half:].mean(0)
-            metrics['momentum_drift'].append((p_T - p_0).abs().mean().item())
-            
-            # 共形体积误差
-            vol_err = self.pcr.symplectic_volume_preservation(H, z_pred[:, 0])
-            metrics['symplectic_volume_error'].append(vol_err.item())
-            
-        # 平均
-        return {k: np.mean(v) for k, v in metrics.items() if v}
+        return {k: float(np.mean(v)) for k, v in metrics.items() if v}
 
 
 # ============================================================================
