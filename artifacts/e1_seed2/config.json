@@ -1,0 +1,22 @@
+{
+  "tag": "e1_seed2",
+  "seed": 2,
+  "n_train": 120,
+  "n_val": 60,
+  "n_test": 40,
+  "traj_len": 200,
+  "window": 32,
+  "predict": 16,
+  "batch_size": 64,
+  "latent_dim": 16,
+  "hidden_dim": 128,
+  "steps": 6000,
+  "lr": 0.003,
+  "weight_decay": 0.0,
+  "eval_every": 200,
+  "snapshot_every": 2000,
+  "lambda_energy": 1.0,
+  "lambda_symplectic": 0.5,
+  "device": "cuda",
+  "out": "experiments"
+}

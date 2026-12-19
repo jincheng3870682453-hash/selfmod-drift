@@ -218,6 +218,9 @@ def main():
     print(f"final test total {te['total']:.4f} dyn {te['dyn']:.4f}")
     with open(out_dir / 'config.json', 'w', encoding='utf-8') as f:
         json.dump(vars(args), f, indent=2)
+    with open(out_dir / 'final_test.json', 'w', encoding='utf-8') as f:
+        json.dump({'step': step, 'test_total': te['total'], 'test_dyn': te['dyn'],
+                   'params': total_params(model)}, f, indent=2)
     print(f"done in {time.time()-t0:.1f}s -> {out_dir}")
 
 

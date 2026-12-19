@@ -1,0 +1,7 @@
+﻿{
+    "step":  8000,
+    "test_total":  0.0286,
+    "test_dyn":  0.0281,
+    "params":  231549,
+    "source":  "rounded from *_stdout.log final line; logits/weights not saved"
+}

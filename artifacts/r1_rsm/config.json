@@ -1,0 +1,23 @@
+{
+  "tag": "r1_rsm",
+  "seed": 0,
+  "n_train": 120,
+  "n_val": 60,
+  "n_test": 40,
+  "traj_len": 200,
+  "window": 32,
+  "predict": 16,
+  "batch_size": 128,
+  "latent_dim": 32,
+  "hidden_dim": 256,
+  "steps": 8000,
+  "lr": 0.003,
+  "weight_decay": 0.01,
+  "eval_every": 300,
+  "meta_interval": 150,
+  "eval_window": 4,
+  "val_tol": 0.05,
+  "no_rsm": false,
+  "device": "cuda",
+  "out": "experiments"
+}

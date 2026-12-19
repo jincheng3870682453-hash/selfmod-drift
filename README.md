@@ -1,4 +1,10 @@
-# Physics Discovery Research: Small Models Learning Real Physical Laws
+# selfmod-drift
+
+> 小物理模型越练越会预测，却越来越不守自己学到的能量守恒；附带一个有边界的"自我修改"训练循环。
+> 英文速查见 `README_EN.md`，全部结论与证据见 `phenomena_log.md` 与 `artifacts/`。
+
+## 一句话结论
+**没有发现新物理定律。** 找到的是一个可复现的负/机制结果：预测精度与动力学守恒在固定积分步长下背离，以及一个有安全门约束的自我修改机制（单 seed，不显著）。
 
 ## 研究目标
 训练一个小模型，让它能够**真实地学会/发现物理规律**，而不是像 Transformer 那样仅仅预测下一个 token。探索在训练过程中出现的**全新特性/现象**。
