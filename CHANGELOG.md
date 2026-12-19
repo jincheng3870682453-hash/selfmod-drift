@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-20
+
+Fixes the source distribution of 0.1.1 for Python 3.10 and adds a CI guard.
+
+### Fixed
+- `exp_external_push.py` used a multi-line f-string expression, which is a
+  syntax error before Python 3.12 (PEP 701). The script now parses on Python
+  3.10, so the source distribution works on every supported interpreter.
+
+### Added
+- `check_py310_grammar.py`: parses every tracked source file with the Python 3.10
+  feature version and fails with a file list when something is not valid on
+  3.10. The CI workflow runs it before byte-compiling the sources.
+
 ## [0.1.1] - 2026-12-20
 
 External-factor experiment (EXT-001) and metadata refresh.
@@ -61,5 +75,6 @@ Initial public release. Research preview; not peer reviewed.
   0.0529 for the fixed-learning-rate control. Single seed; Welch tests on the
   last 10 evaluation points are not significant (p = 0.32 and p = 0.057).
 
+[0.1.2]: https://github.com/jincheng3870682453-hash/selfmod-drift/releases/tag/v0.1.2
 [0.1.1]: https://github.com/jincheng3870682453-hash/selfmod-drift/releases/tag/v0.1.1
 [0.1.0]: https://github.com/jincheng3870682453-hash/selfmod-drift/releases/tag/v0.1.0

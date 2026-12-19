@@ -39,6 +39,8 @@ jobs:
       - name: Verify installed package imports
         run: |
           python -c "import selfmod_drift; from selfmod_drift.models.cpt import CausalPhysicsTransformer; from selfmod_drift.meta.rsm import RecursiveSelfModifier; print('import ok', selfmod_drift.__version__)"
+      - name: Check Python 3.10 grammar compatibility
+        run: python check_py310_grammar.py
       - name: Byte-compile sources and entry points
         run: >-
           python -m compileall -q src

@@ -4,7 +4,7 @@ title: "selfmod-drift: small Hamiltonian world models, prediction-conservation s
 type: software
 authors:
   - name: "jincheng3870682453-hash"
-version: 0.1.1
+version: 0.1.2
 date-released: 2026-12-20
 license: MIT
 url: "https://github.com/jincheng3870682453-hash/selfmod-drift"
