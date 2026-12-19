@@ -44,6 +44,7 @@ jobs:
           python -m compileall -q src
           run_experiment.py run_grokking.py run_rsm.py
           diagnose_drift.py exp_dt_same_time.py exp_separation.py exp_horizon_crossover.py
+          exp_external_push.py
 
   build:
     name: Build distributions
