@@ -1,0 +1,66 @@
+{
+  "events": [
+    {
+      "step": 50,
+      "kind": "grow_hidden",
+      "desc": "grow H-net hidden +4 (params 16853 -> 17457)",
+      "before": {
+        "extra_hidden": 0,
+        "params": 16853,
+        "extra_hidden_delta": 4
+      },
+      "after": {
+        "lr": 0.002958525111220988,
+        "params": 17457,
+        "norm": 20.279733657836914
+      },
+      "accepted": true,
+      "reward": 0.6880941031538647,
+      "reason": "window val 0.2799 -> 0.0873 (-68.8%)"
+    },
+    {
+      "step": 250,
+      "kind": "lr_scale",
+      "desc": "lr 1.09e-03 -> 1.61e-03",
+      "before": {
+        "lr": 0.0010905398621597188
+      },
+      "after": {
+        "lr": 0.0016137475890104743,
+        "params": 17457,
+        "norm": 20.79296875
+      },
+      "accepted": true,
+      "reward": 0.10572714329373717,
+      "reason": "window val 0.0772 -> 0.0690 (-10.6%)"
+    }
+  ],
+  "bandit": {
+    "grow_hidden": {
+      "pulls": 1,
+      "total_reward": 0.6880941031538647,
+      "accepted": 1
+    },
+    "lr_scale": {
+      "pulls": 1,
+      "total_reward": 0.10572714329373717,
+      "accepted": 1
+    },
+    "weight": {
+      "pulls": 0,
+      "total_reward": 0.0,
+      "accepted": 0
+    },
+    "reset_opt": {
+      "pulls": 0,
+      "total_reward": 0.0,
+      "accepted": 0
+    },
+    "noise": {
+      "pulls": 0,
+      "total_reward": 0.0,
+      "accepted": 0
+    }
+  },
+  "selection_entropy": 0.43067655807339306
+}

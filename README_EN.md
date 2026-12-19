@@ -65,6 +65,24 @@ This comparison uses a single random seed. Welch tests on the last 10 evaluation
 
 The verdict criterion is also structurally weak. The safety gate scores a mutation only by short-window validation loss and does not check energy drift or long-horizon error. The loop accepted a proposal that lowered the dynamics-loss weight. Mutation selection and final reporting share the same validation set. Together with the tendency in PHY-001/002 for the model to compress its internal time scale under a short-horizon objective, self-modification may amplify that shortcut. A reliable gate would need hard conservation and long-horizon criteria plus a meta-validation split independent of the reported evaluation set.
 
+### External factor push versus pure self-recursion (EXT-001)
+
+The two arms differ only by the external push: identical random seed, architecture and mutation whitelist, while the `pushed` arm replaces the whole training distribution at step 200 with bouncier balls (restitution 0.45-0.65 versus 0.70-0.95). The validation set is left untouched, so validation loss stays a comparable yardstick in both arms. The scale is small: 400 steps, 16,853 to 17,457 parameters, 48/24/24 trajectories.
+
+| Seed | Arm | Growth proposals / accepted | Growth units | Event sequence | Final val | Final test |
+|---|---|---|---|---|---|---|
+| 0 | Pure self-recursion | 1 / 1 | 4 | grow_hidden (accept) -> lr_scale (accept) | 0.0552 | 0.0460 |
+| 0 | With external push | 1 / 1 | 4 | grow_hidden (accept) -> lr_scale (accept) | 0.0690 | 0.0687 |
+| 1 | Pure self-recursion | 1 / 1 | 4 | grow_hidden (accept) -> lr_scale (rollback) | 0.0542 | 0.0547 |
+| 1 | With external push | 1 / 1 | 4 | grow_hidden (accept) -> lr_scale (rollback) | 0.0871 | 0.0896 |
+
+Two observations:
+
+1. **The recursive loop is blind to the external push.** Across the four runs the action sequence, the verdicts, the bandit pull counts and the selection entropy (0.431 in all four) match item by item. The push arrives, and the loop adds no growth, adjusts no loss weight and switches no action; it keeps executing its original plan.
+2. **The push does change the outcome, and for the worse.** At the same seed the pushed arm ends with 25% (seed 0) and 61% (seed 1) higher validation loss, and 49% and 64% higher test loss. The model degraded on the original distribution, and the self-modification mechanism did not compensate in any way.
+
+Honest limits: each run contains only two events and one growth proposal, so the statistical power is weak; this is "no behaviour difference observed", not "no behaviour difference proven". The push lands on step 200, which is exactly when the growth proposal (raised at step 50, three meta-step observation window) is judged, so that window sits almost entirely before the push; testing whether a push can change a verdict requires placing the push inside the window. The scale is far below `r1_rsm` (227k parameters, 8000 steps) and cannot be extrapolated to it. Two random seeds only.
+
 ### Negative results and corrections
 
 - No grokking transition was observed in 6000 steps. Validation loss decreased smoothly for all three seeds, with no plateau followed by a sudden drop.
@@ -112,6 +130,9 @@ python exp_dt_same_time.py
 python exp_separation.py
 python exp_horizon_crossover.py --dir experiments/e1_bb_s0/snapshots
 
+# EXT-001: pure self-recursion versus external push (400 steps, about 1 minute on CPU)
+python exp_external_push.py --steps 400 --seeds 0,1 --arms self,pushed --shift_step 200 --device cpu --out artifacts/ext_push
+
 # RSM comparison: 8000 steps, three configurations
 python run_rsm.py --tag r1_rsm --device cuda --steps 8000 --meta_interval 150 --eval_window 4 \
   --eval_every 300 --hidden_dim 256 --latent_dim 32 --batch_size 128 --weight_decay 0.01
@@ -137,6 +158,7 @@ Run outputs are written to `experiments/<tag>/`, which is gitignored. Small evid
 - `run_rsm.py`: RSM comparison experiment (supports `--no_rsm`, `--constant_lr`)
 - `run_experiment.py`: general multi-system experiment entry point
 - `diagnose_drift.py`, `exp_dt_same_time.py`, `exp_separation.py`, `exp_horizon_crossover.py`: drift-mechanism and rollout diagnostics
+- `exp_external_push.py`: paired comparison of pure self-recursion against the same loop under an external distribution shift (EXT-001)
 - `tests/test_rsm.py`: RSM smoke tests
 - `artifacts/`: evidence files cited by the write-up
 - `assets/`: icon and badges
@@ -155,6 +177,7 @@ Run outputs are written to `experiments/<tag>/`, which is gitignored. Small evid
 - The PHY-002 crossover location comes from snapshot-level comparison for seed 0 only. Finer snapshots and multiple seeds are needed to locate it precisely.
 - `diagnose_drift.py` and `exp_separation.py` use a separate probe set with its own normalization. Absolute drift values differ from the training-time metric by a constant factor; signs and trends agree.
 - The first version of `exp_horizon_crossover.py` truncated targets at 32 frames. The corrected result is stored in `horizon_crossover_fixed.json`; the note is retained in the script and the evidence index.
+- EXT-001 uses two random seeds with two events per run, and the external push lands on a verdict boundary. Its conclusion is limited to “no behaviour difference observed” and does not extrapolate to the scale of `r1_rsm`.
 
 ## Citation and license
 

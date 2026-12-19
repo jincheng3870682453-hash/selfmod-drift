@@ -4,6 +4,30 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-20
+
+External-factor experiment (EXT-001) and metadata refresh.
+
+### Added
+- `exp_external_push.py`: paired comparison of pure self-recursion against the
+  same recursive loop under an external distribution shift. Both arms share the
+  seed, architecture, mutation whitelist and validation set; only the training
+  distribution changes in the pushed arm.
+- Evidence bundle under `artifacts/ext_push/` for both arms and two seeds,
+  including event logs, metric curves and per-run summaries.
+
+### Findings
+- EXT-001: with and without the external push the loop produced identical
+  action sequences, identical verdicts and identical bandit statistics
+  (selection entropy 0.431 in all four runs). The push changed the outcome
+  only: final validation loss 25% and 61% higher, final test loss 49% and 64%
+  higher at the same seed. The mechanism did not compensate.
+- Caveats recorded in `phenomena_log.md`: two events per run, the push landed on
+  a verdict boundary, small scale (400 steps, 16.9k parameters), two seeds.
+
+### Changed
+- Version bumped to 0.1.1 in the package metadata and the citation file.
+
 ## [0.1.0] - 2026-12-20
 
 Initial public release. Research preview; not peer reviewed.
@@ -37,4 +61,5 @@ Initial public release. Research preview; not peer reviewed.
   0.0529 for the fixed-learning-rate control. Single seed; Welch tests on the
   last 10 evaluation points are not significant (p = 0.32 and p = 0.057).
 
+[0.1.1]: https://github.com/jincheng3870682453-hash/selfmod-drift/releases/tag/v0.1.1
 [0.1.0]: https://github.com/jincheng3870682453-hash/selfmod-drift/releases/tag/v0.1.0

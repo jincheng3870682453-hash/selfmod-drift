@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "selfmod-drift"
-version = "0.1.0"
+version = "0.1.1"
 description = "Small Hamiltonian world models for studying prediction-conservation separation and bounded self-modification."
 readme = "README.md"
 requires-python = ">=3.10"

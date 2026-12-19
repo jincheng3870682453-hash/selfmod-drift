@@ -65,6 +65,24 @@
 
 另外，判决标准本身存在结构性问题：安全门只按短窗口验证损失评分，不检查能量漂移或长时程误差；循环接受过下调动力学损失权重的提案；动作选择与最终报告使用同一验证集。结合 PHY-001/002 中模型在短时程目标下压缩内部时间尺度的倾向，自我修改机制可能放大这一捷径。可信的判决需要纳入守恒与长时程的硬性判据，并使用独立于报告的元验证集。
 
+### 外部变量因子推动 vs 纯自我递归（EXT-001）
+
+对照两组的唯一差别是外部推力：两组使用相同随机种子、相同架构、相同变异白名单，`pushed` 组在第 200 步把训练分布整体换成恢复系数更低的弹跳球（0.45–0.65，另一组为 0.70–0.95），验证集保持不变，因此验证损失仍是两组可比的尺子。规模很小：400 步、16,853 → 17,457 参数、48/24/24 条轨迹。
+
+| 种子 | 组别 | 扩容提案/接受 | 扩容单元 | 事件序列 | 最终 val | 最终 test |
+|---|---|---|---|---|---|---|
+| 0 | 纯自我递归 | 1 / 1 | 4 | grow_hidden（接受）→ lr_scale（接受） | 0.0552 | 0.0460 |
+| 0 | +外部推力 | 1 / 1 | 4 | grow_hidden（接受）→ lr_scale（接受） | 0.0690 | 0.0687 |
+| 1 | 纯自我递归 | 1 / 1 | 4 | grow_hidden（接受）→ lr_scale（回滚） | 0.0542 | 0.0547 |
+| 1 | +外部推力 | 1 / 1 | 4 | grow_hidden（接受）→ lr_scale（回滚） | 0.0871 | 0.0896 |
+
+两点观察：
+
+1. **递归机制对外部推力是"盲"的。** 四次运行的动作序列、判决结果、bandit 拉臂次数与选择熵（均为 0.431）逐项一致。外部推力来了，循环没有追加扩容、没有调整损失权重、也没有更换动作，它照原计划走完。
+2. **推力确实改变结果，而且变差。** 同一种子下 pushed 组的最终验证损失高 25%（seed 0）和 61%（seed 1），测试损失高 49% 和 64%。模型在原分布上退化了，而自我修改机制没有做出任何补偿。
+
+诚实的限制：每次运行只有 2 个事件、1 次扩容提案，统计力很弱，这里只能说明"没有观测到行为差异"，不能说明"证明没有差异"；外部推力落在第 200 步，正好是扩容提案（第 50 步提案 + 3 个元步观察窗口）的判决时刻，该判决窗口几乎完全位于推力之前，要检验"推力能否改变判决"必须把推力放进窗口中段；规模远小于 `r1_rsm`（227k 参数、8000 步），不能直接外推；只有 2 个随机种子。
+
 ### 负结果与更正
 
 - 6000 步训练中未观察到顿悟相变：三个种子的验证损失均平滑下降，没有平台后的突降。
@@ -112,6 +130,9 @@ python exp_dt_same_time.py
 python exp_separation.py
 python exp_horizon_crossover.py --dir experiments/e1_bb_s0/snapshots
 
+# EXT-001：纯自我递归 vs 外部因子推动（400 步，CPU 约 1 分钟）
+python exp_external_push.py --steps 400 --seeds 0,1 --arms self,pushed --shift_step 200 --device cpu --out artifacts/ext_push
+
 # RSM 对照：8000 步，三组配置
 python run_rsm.py --tag r1_rsm --device cuda --steps 8000 --meta_interval 150 --eval_window 4 \
   --eval_every 300 --hidden_dim 256 --latent_dim 32 --batch_size 128 --weight_decay 0.01
@@ -137,6 +158,7 @@ python tests/test_rsm.py
 - `run_rsm.py`：RSM 对照实验（支持 `--no_rsm`、`--constant_lr`）
 - `run_experiment.py`：多系统通用实验入口
 - `diagnose_drift.py`、`exp_dt_same_time.py`、`exp_separation.py`、`exp_horizon_crossover.py`：漂移机制与 rollout 诊断
+- `exp_external_push.py`：外部变量因子推动与纯自我递归的配对对照（EXT-001）
 - `tests/test_rsm.py`：RSM 冒烟测试
 - `artifacts/`：结论引用的证据文件
 - `assets/`：图标与徽章
@@ -155,6 +177,7 @@ python tests/test_rsm.py
 - PHY-002 的交叉点只来自随机种子 0 的快照级比较，精确位置需要更细粒度快照与多种子验证。
 - `diagnose_drift.py` 与 `exp_separation.py` 使用独立的探针集及其归一化，绝对漂移值与训练期指标相差一个常数因子，趋势与方向一致。
 - `exp_horizon_crossover.py` 的初版存在目标序列被截断到 32 帧的错误；修正后的结果保存在 `horizon_crossover_fixed.json`，相关说明保留在脚本与证据索引中。
+- EXT-001 只有 2 个随机种子、每次运行 2 个事件，且外部推力落在判决边界上；其结论限于“未观测到行为差异”，不能外推到 `r1_rsm` 的规模。
 
 ## 引用与许可
 

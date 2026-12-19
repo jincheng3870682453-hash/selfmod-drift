@@ -1,0 +1,52 @@
+{
+  "arm": "self",
+  "seed": 0,
+  "shift_step": null,
+  "shifted_at": null,
+  "steps": 400,
+  "params0": 16853,
+  "params_final": 17457,
+  "growth_proposals": 1,
+  "growth_accepted": 1,
+  "growth_rejected": 0,
+  "growth_units_accepted": 4,
+  "total_events": 2,
+  "accepted_events": 2,
+  "kinds": [
+    "grow_hidden",
+    "lr_scale"
+  ],
+  "val_first": 2.34570050239563,
+  "val_final": 0.05517144532253345,
+  "test_total": 0.045987714702884354,
+  "test_dyn": 0.02341361530125141,
+  "elapsed_s": 15.8,
+  "bandit": {
+    "grow_hidden": {
+      "pulls": 1,
+      "total_reward": 0.6880941031538647,
+      "accepted": 1
+    },
+    "lr_scale": {
+      "pulls": 1,
+      "total_reward": 0.1017617869891587,
+      "accepted": 1
+    },
+    "weight": {
+      "pulls": 0,
+      "total_reward": 0.0,
+      "accepted": 0
+    },
+    "reset_opt": {
+      "pulls": 0,
+      "total_reward": 0.0,
+      "accepted": 0
+    },
+    "noise": {
+      "pulls": 0,
+      "total_reward": 0.0,
+      "accepted": 0
+    }
+  },
+  "selection_entropy": 0.43067655807339306
+}

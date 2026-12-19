@@ -17,6 +17,7 @@ are copies of those run outputs. Values were not edited by hand.
 | `r1_lrctrl/` | Same configuration with fixed learning rate 7.1e-4 | Final validation loss 0.0529 |
 | `e1_bb_s0/snapshots/` | `diagnosis.json`, `dt_same_time.json`, `separation.json`, `horizon_crossover_fixed.json` | Mechanism diagnostics for PHY-001 and PHY-002 |
 | `logs/` | Training stdout copies | Timing and per-step values |
+| `ext_push/` | EXT-001 paired arms: pure self-recursion versus external push, 2 seeds | Identical decisions; pushed arm ends 25-61% worse in validation loss |
 
 Note: `e1_bb_s0/snapshots/horizon_crossover.json` comes from an earlier script
 version that truncated targets to 32 frames. Use `horizon_crossover_fixed.json`
