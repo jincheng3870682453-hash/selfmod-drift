@@ -1,0 +1,1 @@
+{"step": 75, "kind": "grow_hidden", "desc": "grow H-net hidden +4 (params 16853 -> 17457)", "accepted": true, "reward": 0.7515692923096385, "reason": "window val 0.2638 -> 0.0655 (-75.2%)", "before": {"extra_hidden": 0, "params": 16853, "extra_hidden_delta": 4}, "after": {"lr": 0.002857887283692791, "params": 17457, "norm": 20.485830307006836}}

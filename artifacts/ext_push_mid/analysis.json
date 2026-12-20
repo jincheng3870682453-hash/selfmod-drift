@@ -1,0 +1,198 @@
+{
+  "comparison": [
+    {
+      "seed": 0,
+      "self_val_final": 0.06500465747984972,
+      "pushed_val_final": 0.13565849553455006,
+      "self_test_total": 0.05846047740090977,
+      "pushed_test_total": 0.12869067761031064,
+      "self_grow_reward": 0.7515692923096385,
+      "pushed_grow_reward": 0.4811855851923954,
+      "self_grow_accepted": true,
+      "pushed_grow_accepted": true,
+      "self_grow_units": 4,
+      "pushed_grow_units": 4,
+      "self_events": [
+        [
+          75,
+          "grow_hidden",
+          true
+        ],
+        [
+          375,
+          "lr_scale",
+          null
+        ]
+      ],
+      "pushed_events": [
+        [
+          75,
+          "grow_hidden",
+          true
+        ],
+        [
+          375,
+          "lr_scale",
+          null
+        ]
+      ]
+    },
+    {
+      "seed": 1,
+      "self_val_final": 0.05680158476937901,
+      "pushed_val_final": 0.12578513459725812,
+      "self_test_total": 0.046818041530522436,
+      "pushed_test_total": 0.12120009227232499,
+      "self_grow_reward": 0.7608616787850166,
+      "pushed_grow_reward": 0.46297345175642535,
+      "self_grow_accepted": true,
+      "pushed_grow_accepted": true,
+      "self_grow_units": 4,
+      "pushed_grow_units": 4,
+      "self_events": [
+        [
+          75,
+          "grow_hidden",
+          true
+        ],
+        [
+          375,
+          "lr_scale",
+          null
+        ]
+      ],
+      "pushed_events": [
+        [
+          75,
+          "grow_hidden",
+          true
+        ],
+        [
+          375,
+          "lr_scale",
+          null
+        ]
+      ]
+    },
+    {
+      "seed": 2,
+      "self_val_final": 0.05740662589669228,
+      "pushed_val_final": 0.12386230826377868,
+      "self_test_total": 0.058277257057753475,
+      "pushed_test_total": 0.1262496067719026,
+      "self_grow_reward": 0.721587343380656,
+      "pushed_grow_reward": 0.4052139140515053,
+      "self_grow_accepted": true,
+      "pushed_grow_accepted": true,
+      "self_grow_units": 16,
+      "pushed_grow_units": 16,
+      "self_events": [
+        [
+          75,
+          "grow_hidden",
+          true
+        ],
+        [
+          375,
+          "lr_scale",
+          null
+        ]
+      ],
+      "pushed_events": [
+        [
+          75,
+          "grow_hidden",
+          true
+        ],
+        [
+          375,
+          "lr_scale",
+          null
+        ]
+      ]
+    },
+    {
+      "seed": 3,
+      "self_val_final": 0.05759473090822047,
+      "pushed_val_final": 0.14151439639655025,
+      "self_test_total": 0.05469023016366092,
+      "pushed_test_total": 0.1557980396530845,
+      "self_grow_reward": 0.6079816991825154,
+      "pushed_grow_reward": 0.07300634330629815,
+      "self_grow_accepted": true,
+      "pushed_grow_accepted": true,
+      "self_grow_units": 8,
+      "pushed_grow_units": 8,
+      "self_events": [
+        [
+          75,
+          "grow_hidden",
+          true
+        ],
+        [
+          375,
+          "lr_scale",
+          null
+        ]
+      ],
+      "pushed_events": [
+        [
+          75,
+          "grow_hidden",
+          true
+        ],
+        [
+          375,
+          "lr_scale",
+          null
+        ]
+      ]
+    },
+    {
+      "seed": 4,
+      "self_val_final": 0.08882311880588531,
+      "pushed_val_final": 0.1901054482568394,
+      "self_test_total": 0.07333228317174044,
+      "pushed_test_total": 0.2156733659180728,
+      "self_grow_reward": 0.7175505324442844,
+      "pushed_grow_reward": 0.3956101482368514,
+      "self_grow_accepted": true,
+      "pushed_grow_accepted": true,
+      "self_grow_units": 8,
+      "pushed_grow_units": 8,
+      "self_events": [
+        [
+          75,
+          "grow_hidden",
+          true
+        ],
+        [
+          375,
+          "lr_scale",
+          null
+        ]
+      ],
+      "pushed_events": [
+        [
+          75,
+          "grow_hidden",
+          true
+        ],
+        [
+          375,
+          "lr_scale",
+          null
+        ]
+      ]
+    }
+  ],
+  "aggregate": {
+    "n_seeds": 5,
+    "val_ratio_mean": 2.211268436045914,
+    "test_ratio_mean": 2.5492431496099153,
+    "grow_reward_self_mean": 0.7119101092204222,
+    "grow_reward_pushed_mean": 0.3635978885086951,
+    "all_grow_accepted_both_arms": true,
+    "same_event_sequence_per_seed": true
+  }
+}

@@ -18,6 +18,8 @@ are copies of those run outputs. Values were not edited by hand.
 | `e1_bb_s0/snapshots/` | `diagnosis.json`, `dt_same_time.json`, `separation.json`, `horizon_crossover_fixed.json` | Mechanism diagnostics for PHY-001 and PHY-002 |
 | `logs/` | Training stdout copies | Timing and per-step values |
 | `ext_push/` | EXT-001 paired arms: pure self-recursion versus external push, 2 seeds | Identical decisions; pushed arm ends 25-61% worse in validation loss |
+| `ext_push_mid/` | EXT-002 paired arms, 5 seeds, distribution shift moved into the verdict window (step 100) | Identical event sequence in 5/5 seeds; pushed val 2.21x and test 2.55x worse; grow reward 0.712 to 0.364 |
+| `probe_grokking/` | NEG-003: small-data grokking probes A (wd 1, lr 1e-3), B (wd 0), D (wd 1, lr 3e-3), seed 0, 3000 steps | No phase transition; final val 0.2308 / 0.2062 / 0.2762; drift 4.59e-8 / 6.63e-5 / 6.01e-8 |
 
 Note: `e1_bb_s0/snapshots/horizon_crossover.json` comes from an earlier script
 version that truncated targets to 32 frames. Use `horizon_crossover_fixed.json`

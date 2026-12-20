@@ -1,0 +1,38 @@
+G:\����\physics-discovery\run_grokking.py:178: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:821.)
+  running.append({k: float(v) for k, v in losses.items()})
+[E1] tag=gk_probe_D seed=0 steps=3000 lr=0.003 wd=1.0
+batches train=2 val=15 test=10 (0.1s)
+model params=16,853
+step     1 | train total 1.8451 dyn 0.8233 | val total 3.2041 dyn 1.4782 | drift 8.03e-06 | t=5s
+step   100 | train total 0.8333 dyn 0.4013 | val total 0.7766 dyn 0.3946 | drift 6.84e-07 | t=17s
+step   200 | train total 0.2756 dyn 0.1416 | val total 0.4741 dyn 0.2772 | drift 7.18e-07 | t=29s
+step   300 | train total 0.1775 dyn 0.1057 | val total 0.4415 dyn 0.2580 | drift 9.65e-08 | t=41s
+step   400 | train total 0.1712 dyn 0.1024 | val total 0.3927 dyn 0.2317 | drift 4.81e-08 | t=52s
+step   500 | train total 0.1732 dyn 0.1043 | val total 0.3983 dyn 0.2277 | drift 3.66e-08 | t=65s
+step   600 | train total 0.1963 dyn 0.1143 | val total 0.4640 dyn 0.2772 | drift 3.94e-08 | t=76s
+step   700 | train total 0.1962 dyn 0.1139 | val total 0.4708 dyn 0.2677 | drift 3.11e-08 | t=88s
+step   800 | train total 0.2215 dyn 0.1284 | val total 0.5656 dyn 0.3316 | drift 4.27e-08 | t=99s
+step   900 | train total 0.2133 dyn 0.1243 | val total 0.4693 dyn 0.2672 | drift 6.78e-08 | t=111s
+step  1000 | train total 0.2100 dyn 0.1201 | val total 0.5390 dyn 0.3059 | drift 4.75e-08 | t=124s
+step  1100 | train total 0.2120 dyn 0.1226 | val total 0.4420 dyn 0.2452 | drift 8.75e-08 | t=136s
+step  1200 | train total 0.1944 dyn 0.1118 | val total 0.4206 dyn 0.2307 | drift 2.37e-07 | t=148s
+step  1300 | train total 0.2030 dyn 0.1166 | val total 0.4260 dyn 0.2369 | drift 1.78e-07 | t=160s
+step  1400 | train total 0.1828 dyn 0.1067 | val total 0.4169 dyn 0.2369 | drift 4.58e-07 | t=172s
+step  1500 | train total 0.1738 dyn 0.1013 | val total 0.4021 dyn 0.2257 | drift 1.89e-07 | t=184s
+step  1600 | train total 0.1867 dyn 0.1094 | val total 0.4015 dyn 0.2267 | drift 9.25e-08 | t=196s
+step  1700 | train total 0.1689 dyn 0.0981 | val total 0.3970 dyn 0.2286 | drift 1.19e-07 | t=208s
+step  1800 | train total 0.1517 dyn 0.0884 | val total 0.4073 dyn 0.2382 | drift 8.95e-08 | t=219s
+step  1900 | train total 0.1436 dyn 0.0846 | val total 0.3905 dyn 0.2267 | drift 1.67e-07 | t=231s
+step  2000 | train total 0.1389 dyn 0.0826 | val total 0.3458 dyn 0.1973 | drift 8.92e-08 | t=242s
+step  2100 | train total 0.1267 dyn 0.0752 | val total 0.3546 dyn 0.2022 | drift 6.94e-08 | t=254s
+step  2200 | train total 0.1184 dyn 0.0699 | val total 0.3280 dyn 0.1888 | drift 7.41e-08 | t=266s
+step  2300 | train total 0.1112 dyn 0.0661 | val total 0.3087 dyn 0.1750 | drift 6.98e-08 | t=279s
+step  2400 | train total 0.1053 dyn 0.0630 | val total 0.3013 dyn 0.1731 | drift 6.85e-08 | t=291s
+step  2500 | train total 0.0987 dyn 0.0591 | val total 0.2937 dyn 0.1693 | drift 5.71e-08 | t=303s
+step  2600 | train total 0.0943 dyn 0.0566 | val total 0.2858 dyn 0.1661 | drift 6.81e-08 | t=313s
+step  2700 | train total 0.0901 dyn 0.0542 | val total 0.2824 dyn 0.1647 | drift 7.59e-08 | t=323s
+step  2800 | train total 0.0872 dyn 0.0525 | val total 0.2790 dyn 0.1626 | drift 7.50e-08 | t=333s
+step  2900 | train total 0.0853 dyn 0.0515 | val total 0.2764 dyn 0.1616 | drift 6.13e-08 | t=343s
+step  3000 | train total 0.0844 dyn 0.0510 | val total 0.2762 dyn 0.1617 | drift 6.01e-08 | t=353s
+done in 353.1s -> experiments\gk_probe_D

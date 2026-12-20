@@ -1,0 +1,22 @@
+{
+  "tag": "gk_probe_D",
+  "seed": 0,
+  "n_train": 8,
+  "n_val": 60,
+  "n_test": 40,
+  "traj_len": 200,
+  "window": 32,
+  "predict": 16,
+  "batch_size": 64,
+  "latent_dim": 16,
+  "hidden_dim": 64,
+  "steps": 3000,
+  "lr": 0.003,
+  "weight_decay": 1.0,
+  "eval_every": 100,
+  "snapshot_every": 1000,
+  "lambda_energy": 1.0,
+  "lambda_symplectic": 0.5,
+  "device": "cpu",
+  "out": "experiments"
+}

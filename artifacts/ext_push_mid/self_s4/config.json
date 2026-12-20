@@ -1,0 +1,23 @@
+{
+  "out": "artifacts/ext_push_mid",
+  "steps": 400,
+  "seeds": "0,1,2,3,4",
+  "arms": "self,pushed",
+  "shift_step": 100,
+  "n_train": 80,
+  "n_val": 40,
+  "n_test": 40,
+  "traj_len": 150,
+  "window": 32,
+  "predict": 16,
+  "batch_size": 64,
+  "latent_dim": 16,
+  "hidden_dim": 64,
+  "lr": 0.003,
+  "weight_decay": 0.0,
+  "eval_every": 150,
+  "meta_interval": 75,
+  "eval_window": 3,
+  "val_tol": 0.05,
+  "device": "cpu"
+}
